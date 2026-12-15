@@ -12,6 +12,9 @@ import (
 const (
 	defaultQty = 1
 	maxQty     = 10
+
+	// lowStockLimit is the stock level below which the shop shows a warning.
+	lowStockLimit = 5
 )
 
 type handlers struct {
@@ -54,7 +57,7 @@ func (h *handlers) product(w http.ResponseWriter, r *http.Request) {
 	currency := catalog.RON
 	if raw := query.Get("currency"); raw != "" {
 		if currency, err = catalog.ParseCurrency(raw); err != nil {
-			writeError(w, http.StatusBadRequest, "invalid_currency", "currency must be one of RON, EUR, HUF")
+			writeError(w, http.StatusBadRequest, "invalid_currency", "currency must be one of RON, EUR, HUF, GBP")
 			return
 		}
 	}
@@ -89,6 +92,7 @@ func (h *handlers) product(w http.ResponseWriter, r *http.Request) {
 		Total:       money(unit*int64(qty), currency),
 		Stock:       p.Stock,
 		Available:   p.Stock >= qty,
+		LowStock:    p.Stock > 0 && p.Stock < lowStockLimit,
 		Rating:      p.Rating,
 		Specs:       p.Specs,
 	}

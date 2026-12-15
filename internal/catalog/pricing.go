@@ -12,6 +12,7 @@ const (
 	RON Currency = "RON"
 	EUR Currency = "EUR"
 	HUF Currency = "HUF"
+	GBP Currency = "GBP"
 )
 
 // fxRates are indicative rates, in units of the currency for 1 RON.
@@ -20,6 +21,7 @@ var fxRates = map[Currency]float64{
 	RON: 1,
 	EUR: 0.2012,
 	HUF: 79.45,
+	GBP: 0.1731,
 }
 
 // fractionDigits is the display precision of each currency.
@@ -27,6 +29,7 @@ var fractionDigits = map[Currency]int{
 	RON: 2,
 	EUR: 2,
 	HUF: 0,
+	GBP: 2,
 }
 
 // ParseCurrency accepts a currency code in any letter case.
