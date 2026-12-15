@@ -1,0 +1,1381 @@
+{
+ "note": "Written by go-docs-agent so the next run can update only what changed.",
+ "source_sha": "cc36c1f6a76598cf8c1b8f01a1af0fa4f7830d1c",
+ "base_sha": "cc36c1f6a76598cf8c1b8f01a1af0fa4f7830d1c",
+ "versions": [
+  "analyst-5",
+  "writer-5",
+  "render-4"
+ ],
+ "hashes": {
+  "tree": "6db4f36b6252dcb2",
+  "routes": {
+   "GET /": "2602a64dcf82cf3c",
+   "GET /healthz": "3bb92a3c82274b4e",
+   "GET /products/{id}": "6926c506430e8e8b"
+  },
+  "sections": {
+   "overview": "3a56749e1728ad04",
+   "architecture": "2206debb82ac458c",
+   "business-rules": "3f4d85dc643f482f",
+   "errors": "f18d2a5d1aa8632d",
+   "operations": "47bcc47bd956a2d7",
+   "changing-safely": "e2b990e015e964e6"
+  }
+ },
+ "generated": [
+  {
+   "kind": "block",
+   "file": "cmd/server/main.go",
+   "lines": [
+    "// @title catalog API",
+    "// @version unversioned",
+    "// @description A small product catalog HTTP service in Go (standard library only).",
+    "// @BasePath /"
+   ]
+  },
+  {
+   "kind": "block",
+   "file": "internal/httpapi/handlers.go",
+   "lines": [
+    "// healthz serves GET /healthz.",
+    "//",
+    "// @Summary Returns health status.",
+    "// @Description This endpoint returns a JSON response with the service status set to 'ok'. It does not accept any parameters. The response body contains a single field named 'status'.",
+    "// @Produce json",
+    "// @Success 200 {object} HealthResponse \"Success.\"",
+    "// @Failure 500 {object} ErrorResponse \"internal: An unexpected error or panic in the service.\"",
+    "// @x-error-codes {\"500\": [\"internal\"]}",
+    "// @Router /healthz [get]"
+   ]
+  },
+  {
+   "kind": "block",
+   "file": "internal/httpapi/handlers.go",
+   "lines": [
+    "// product serves GET /products/{id}.",
+    "//",
+    "// @Summary Get product details with optional currency, quantity, and outdated flag.",
+    "// @Description This endpoint retrieves a single product by its ID, returning pricing in RON or an optionally specified currency (RON, EUR, HUF, GBP). It calculates the total price based on a requested quantity, which defaults to 1 if omitted. The response includes product metadata, discounted unit prices when applicable, stock availability for the given quantity, and whether the product is outdated.",
+    "// @Produce json",
+    "// @Param id path int true \"The positive integer ID of the product to retrieve.\" minimum(1)",
+    "// @Param currency query string false \"The currency code for price conversion. Accepts any letter case and trims whitespace.\" Enums(RON, EUR, HUF, GBP) default(RON)",
+    "// @Param qty query int false \"The quantity of the product to include in the total price calculation.\" minimum(1) maximum(10) default(1)",
+    "// @Param allow_outdated query bool false \"Whether to return outdated products. If set to false and the product is outdated, a 410 Gone error is returned.\" default(true)",
+    "// @Success 200 {object} ProductResponse \"The product is found and parameters are valid.\"",
+    "// @Failure 400 {object} ErrorResponse \"invalid_id: The ID parameter is not an integer or less than 1. invalid_currency: The currency parameter is provided but not one of RON, EUR, HUF, or GBP. invalid_qty: The qty parameter is not an integer or outside the range [1, 10]. invalid_allow_outdated: The allow_outdated parameter is provided but not a valid boolean.\"",
+    "// @Failure 404 {object} ErrorResponse \"product_not_found: No product exists with the given ID.\"",
+    "// @Failure 410 {object} ErrorResponse \"product_outdated: The product is outdated and allow_outdated is false.\"",
+    "// @Failure 500 {object} ErrorResponse \"internal: An unexpected error occurred while retrieving the product.\"",
+    "// @x-error-codes {\"400\": [\"invalid_id\", \"invalid_currency\", \"invalid_qty\", \"invalid_allow_outdated\"], \"404\": [\"product_not_found\"], \"410\": [\"product_outdated\"], \"500\": [\"internal\"]}",
+    "// @x-field-variants {\"specs\": {\"catalog.ApparelSpecs\": {\"additionalProperties\": false, \"properties\": {\"color\": {\"type\": \"string\"}, \"material\": {\"type\": \"string\"}, \"sizes\": {\"items\": {\"type\": \"string\"}, \"type\": \"array\"}}, \"required\": [\"sizes\", \"color\", \"material\"], \"type\": \"object\"}, \"catalog.BookSpecs\": {\"additionalProperties\": false, \"properties\": {\"author\": {\"type\": \"string\"}, \"format\": {\"type\": \"string\"}, \"isbn\": {\"type\": \"string\"}, \"language\": {\"type\": \"string\"}, \"pages\": {\"type\": \"integer\"}}, \"required\": [\"author\", \"pages\", \"isbn\", \"language\", \"format\"], \"type\": \"object\"}, \"catalog.LaptopSpecs\": {\"additionalProperties\": false, \"properties\": {\"brand\": {\"type\": \"string\"}, \"cpu\": {\"type\": \"string\"}, \"ram_gb\": {\"type\": \"integer\"}, \"screen_inches\": {\"type\": \"number\"}, \"storage_gb\": {\"type\": \"integer\"}, \"warranty_months\": {\"type\": \"integer\"}}, \"required\": [\"brand\", \"cpu\", \"ram_gb\", \"storage_gb\", \"screen_inches\", \"warranty_months\"], \"type\": \"object\"}}}",
+    "// @Router /products/{id} [get]"
+   ]
+  },
+  {
+   "kind": "block",
+   "file": "internal/httpapi/handlers.go",
+   "lines": [
+    "// index serves GET /.",
+    "//",
+    "// @Summary Returns a list of all products.",
+    "// @Description The GET / endpoint returns an HTTP 200 response containing the full product catalog. The body includes the total count and a list of product summaries, each with pricing in RON using integer arithmetic for discounts.",
+    "// @Produce json",
+    "// @Success 200 {object} IndexResponse \"Success.\"",
+    "// @Failure 500 {object} ErrorResponse \"internal: An unexpected error or panic in the service.\"",
+    "// @x-error-codes {\"500\": [\"internal\"]}",
+    "// @Router / [get]"
+   ]
+  },
+  {
+   "kind": "trailing",
+   "file": "internal/httpapi/responses.go",
+   "text": "// Shape depends on the product: catalog.ApparelSpecs, catalog.BookSpecs, catalog.LaptopSpecs."
+  },
+  {
+   "kind": "trailing",
+   "file": "internal/httpapi/responses.go",
+   "text": "// Left out of the JSON when empty."
+  },
+  {
+   "kind": "trailing",
+   "file": "internal/httpapi/responses.go",
+   "text": "// Left out of the JSON when empty."
+  },
+  {
+   "kind": "trailing",
+   "file": "internal/httpapi/responses.go",
+   "text": "// One of: electronics, books, fashion."
+  },
+  {
+   "kind": "trailing",
+   "file": "internal/httpapi/responses.go",
+   "text": "// One of: electronics, books, fashion."
+  },
+  {
+   "kind": "trailing",
+   "file": "internal/httpapi/responses.go",
+   "text": "// One of: RON, EUR, HUF, GBP."
+  }
+ ],
+ "specs": {
+  "GET /healthz": {
+   "summary": "Returns health status.",
+   "description": "This endpoint returns a JSON response with the service status set to \"ok\". It does not accept any parameters. The response body contains a single field named \"status\".",
+   "params": [],
+   "responses": [
+    {
+     "status": 200,
+     "error_code": null,
+     "when": "",
+     "evidence": "writeJSON(w, http.StatusOK, HealthResponse{Status: \"ok\"})"
+    }
+   ]
+  },
+  "GET /": {
+   "summary": "Returns a list of all products.",
+   "description": "The GET / endpoint returns an HTTP 200 response containing the full product catalog. The body includes the total count and a list of product summaries, each with pricing in RON using integer arithmetic for discounts.",
+   "params": [],
+   "responses": [
+    {
+     "status": 200,
+     "error_code": null,
+     "when": "",
+     "evidence": "writeJSON(w, http.StatusOK, resp)"
+    }
+   ]
+  },
+  "GET /products/{id}": {
+   "summary": "Get product details with optional currency, quantity, and outdated flag.",
+   "description": "This endpoint retrieves a single product by its ID, returning pricing in RON or an optionally specified currency (RON, EUR, HUF, GBP). It calculates the total price based on a requested quantity, which defaults to 1 if omitted. The response includes product metadata, discounted unit prices when applicable, stock availability for the given quantity, and whether the product is outdated.",
+   "params": [
+    {
+     "name": "id",
+     "type": "integer",
+     "required": true,
+     "default": null,
+     "enum": [],
+     "minimum": 1,
+     "maximum": null,
+     "description": "The positive integer ID of the product to retrieve.",
+     "evidence": "id, err := strconv.Atoi(r.PathValue(\"id\"))"
+    },
+    {
+     "name": "currency",
+     "type": "string",
+     "required": false,
+     "default": "RON",
+     "enum": [
+      "RON",
+      "EUR",
+      "HUF",
+      "GBP"
+     ],
+     "minimum": null,
+     "maximum": null,
+     "description": "The currency code for price conversion. Accepts any letter case and trims whitespace.",
+     "evidence": "if raw := query.Get(\"currency\"); raw != \"\" { if currency, err = catalog.ParseCurrency(raw); err != nil {"
+    },
+    {
+     "name": "qty",
+     "type": "integer",
+     "required": false,
+     "default": "1",
+     "enum": [],
+     "minimum": 1,
+     "maximum": 10,
+     "description": "The quantity of the product to include in the total price calculation.",
+     "evidence": "if raw := query.Get(\"qty\"); raw != \"\" { if qty, err = strconv.Atoi(raw); err != nil || qty < 1 || qty > maxQty {"
+    },
+    {
+     "name": "allow_outdated",
+     "type": "boolean",
+     "required": false,
+     "default": "true",
+     "enum": [],
+     "minimum": null,
+     "maximum": null,
+     "description": "Whether to return outdated products. If set to false and the product is outdated, a 410 Gone error is returned.",
+     "evidence": "if raw := query.Get(\"allow_outdated\"); raw != \"\" { if allowOutdated, err = strconv.ParseBool(raw); err != nil {"
+    }
+   ],
+   "responses": [
+    {
+     "status": 200,
+     "error_code": null,
+     "when": "The product is found and parameters are valid.",
+     "evidence": "writeJSON(w, http.StatusOK, resp)"
+    },
+    {
+     "status": 400,
+     "error_code": "invalid_id",
+     "when": "The ID parameter is not an integer or less than 1.",
+     "evidence": "if err != nil || id < 1 { writeError(w, http.StatusBadRequest, \"invalid_id\", \"id must be a positive integer\")"
+    },
+    {
+     "status": 400,
+     "error_code": "invalid_currency",
+     "when": "The currency parameter is provided but not one of RON, EUR, HUF, or GBP.",
+     "evidence": "if currency, err = catalog.ParseCurrency(raw); err != nil { writeError(w, http.StatusBadRequest, \"invalid_currency\", \"currency must be one of RON, EUR, HUF, GBP\")"
+    },
+    {
+     "status": 400,
+     "error_code": "invalid_qty",
+     "when": "The qty parameter is not an integer or outside the range [1, 10].",
+     "evidence": "if qty, err = strconv.Atoi(raw); err != nil || qty < 1 || qty > maxQty { writeError(w, http.StatusBadRequest, \"invalid_qty\", fmt.Sprintf(\"qty must be an integer between 1 and %d\", maxQty))"
+    },
+    {
+     "status": 400,
+     "error_code": "invalid_allow_outdated",
+     "when": "The allow_outdated parameter is provided but not a valid boolean.",
+     "evidence": "if allowOutdated, err = strconv.ParseBool(raw); err != nil { writeError(w, http.StatusBadRequest, \"invalid_allow_outdated\", \"allow_outdated must be true or false\")"
+    },
+    {
+     "status": 404,
+     "error_code": "product_not_found",
+     "when": "No product exists with the given ID.",
+     "evidence": "if errors.Is(err, catalog.ErrNotFound) { writeError(w, http.StatusNotFound, \"product_not_found\", fmt.Sprintf(\"product %d does not exist\", id))"
+    },
+    {
+     "status": 500,
+     "error_code": "internal",
+     "when": "An unexpected error occurred while retrieving the product.",
+     "evidence": "if err != nil { writeError(w, http.StatusInternalServerError, \"internal\", \"internal server error\")"
+    },
+    {
+     "status": 410,
+     "error_code": "product_outdated",
+     "when": "The product is outdated and allow_outdated is false.",
+     "evidence": "if p.Outdated && !allowOutdated { writeError(w, http.StatusGone, \"product_outdated\", fmt.Sprintf(\"product %d is outdated\", id))"
+    }
+   ]
+  }
+ },
+ "sections": {
+  "overview": [
+   {
+    "heading": "Purpose",
+    "style": "paragraph",
+    "text": "The service is a read-only product catalog HTTP API built with the Go standard library. It serves static seed data from an in-memory store and does not support writes or persistent storage.",
+    "cites": [
+     "cmd/server/main.go#main",
+     "internal/catalog/store.go#Store"
+    ]
+   },
+   {
+    "heading": "",
+    "style": "paragraph",
+    "text": "The catalog contains three fixed products: a laptop, a book, and a t-shirt. Products are sorted by ID on startup to ensure consistent ordering in list responses.",
+    "cites": [
+     "internal/catalog/store.go#NewStore",
+     "internal/catalog/store.go#SeedProducts"
+    ]
+   },
+   {
+    "heading": "",
+    "style": "paragraph",
+    "text": "The root route `/` returns an index of all products with summary details including price, stock status, and a URL to the individual product page.",
+    "cites": [
+     "internal/httpapi/router.go#NewRouter",
+     "internal/httpapi/handlers.go#handlers.index"
+    ]
+   },
+   {
+    "heading": "",
+    "style": "paragraph",
+    "text": "The route `/products/{id}` returns detailed information for a single product, including specs and pricing. It accepts optional `currency` and `qty` query parameters to adjust the displayed price and calculate a total. The response includes an `outdated` flag when the product has been replaced by a newer version; setting `allow_outdated=false` returns 410 Gone for such products.",
+    "cites": [
+     "internal/httpapi/router.go#NewRouter",
+     "internal/httpapi/handlers.go#handlers.product",
+     "internal/httpapi/responses.go#ProductResponse"
+    ]
+   },
+   {
+    "heading": "",
+    "style": "paragraph",
+    "text": "The `/healthz` route returns a simple JSON object with status `ok` to indicate the service is running.",
+    "cites": [
+     "internal/httpapi/router.go#NewRouter",
+     "internal/httpapi/handlers.go#handlers.healthz"
+    ]
+   },
+   {
+    "heading": "",
+    "style": "paragraph",
+    "text": "Requests are wrapped in middleware that logs access details and recovers from panics. The logging middleware records method, path, status code, and duration while omitting client IPs and query strings for data minimisation.",
+    "cites": [
+     "internal/httpapi/middleware.go#logRequests",
+     "internal/httpapi/middleware.go#recoverPanics"
+    ]
+   },
+   {
+    "heading": "",
+    "style": "paragraph",
+    "text": "The server listens on a configurable port, defaulting to 8080. It handles graceful shutdown on interrupt signals with a ten-second timeout.",
+    "cites": [
+     "cmd/server/main.go#envOr",
+     "cmd/server/main.go#run"
+    ]
+   }
+  ],
+  "architecture": [
+   {
+    "heading": "",
+    "style": "paragraph",
+    "text": "The `cmd/server` package initializes the application by creating a JSON logger and calling the `run` function to start the HTTP server. It exits with code 1 if `run` returns an error, logging the failure reason first. The server address is determined by the `PORT` environment variable or defaults to port 8080.",
+    "cites": [
+     "cmd/server/main.go#main",
+     "cmd/server/main.go#run"
+    ]
+   },
+   {
+    "heading": "",
+    "style": "paragraph",
+    "text": "The `internal/catalog` package provides a read-only, in-memory store for product data. It contains the `Product` struct and specific specification types like `LaptopSpecs`, `BookSpecs`, and `ApparelSpecs`. The store is initialized with seed products sorted by ID and supports concurrent reads.",
+    "cites": [
+     "internal/catalog/store.go#Store",
+     "internal/catalog/product.go#Product"
+    ]
+   },
+   {
+    "heading": "",
+    "style": "paragraph",
+    "text": "The `internal/httpapi` package handles HTTP routing, middleware, and response formatting. It defines the router that maps URL patterns to handler functions and wraps them with logging and panic recovery middleware.",
+    "cites": [
+     "internal/httpapi/router.go#NewRouter"
+    ]
+   },
+   {
+    "heading": "",
+    "style": "paragraph",
+    "text": "Incoming requests pass through the `logRequests` middleware, which records method, path, status code, and duration in milliseconds. It uses a `statusRecorder` to capture the HTTP status written by downstream handlers.",
+    "cites": [
+     "internal/httpapi/middleware.go#logRequests"
+    ]
+   },
+   {
+    "heading": "",
+    "style": "paragraph",
+    "text": "Next, requests go through `recoverPanics`, which catches panics and logs them with a stack trace before returning a 500 Internal Server Error. It re-panics on `http.ErrAbortHandler` to allow the standard library to handle connection closures.",
+    "cites": [
+     "internal/httpapi/middleware.go#recoverPanics"
+    ]
+   },
+   {
+    "heading": "",
+    "style": "paragraph",
+    "text": "The router then matches the request path and method. If no handler matches, Go's default mux returns a 404 for unknown paths or 405 for wrong methods on known paths, both as plain text.",
+    "cites": [
+     "internal/httpapi/router.go#NewRouter"
+    ]
+   },
+   {
+    "heading": "",
+    "style": "paragraph",
+    "text": "For a GET /products/{id} request, the handler extracts the ID from the path and validates it is a positive integer. It also parses optional `currency`, `qty`, and `allow_outdated` query parameters, validating them against allowed values and ranges including GBP.",
+    "cites": [
+     "internal/httpapi/handlers.go#handlers.product"
+    ]
+   },
+   {
+    "heading": "",
+    "style": "paragraph",
+    "text": "The handler retrieves the product from the `internal/catalog` store. If not found, it returns a 404 error. It checks if the product is outdated and rejects the request with a 410 Gone status unless the `allow_outdated` query parameter is set to true.",
+    "cites": [
+     "internal/httpapi/handlers.go#handlers.product",
+     "internal/catalog/product.go#Product"
+    ]
+   },
+   {
+    "heading": "",
+    "style": "paragraph",
+    "text": "Prices are converted from RON bani to the requested currency using `catalog.Convert`, which applies exchange rates and rounds half away from zero. The response includes unit price, total price based on quantity, stock availability, a low stock warning if stock is below `lowStockLimit`, and an outdated flag.",
+    "cites": [
+     "internal/httpapi/handlers.go#handlers.product",
+     "internal/catalog/pricing.go#Convert"
+    ]
+   },
+   {
+    "heading": "",
+    "style": "paragraph",
+    "text": "The server listens for shutdown signals (SIGINT, SIGTERM) and initiates a graceful shutdown with a 10-second timeout. It stops accepting new connections and waits for existing ones to complete before returning from `run`.",
+    "cites": [
+     "cmd/server/main.go#run"
+    ]
+   },
+   {
+    "heading": "",
+    "style": "paragraph",
+    "text": "The index endpoint returns all products sorted by ID, including summary information like price in RON and stock status. It does not support currency conversion or quantity calculations.",
+    "cites": [
+     "internal/httpapi/handlers.go#handlers.index"
+    ]
+   },
+   {
+    "heading": "",
+    "style": "paragraph",
+    "text": "The health check endpoint returns a simple JSON response with status \"ok\". It does not perform any checks on the store or dependencies.",
+    "cites": [
+     "internal/httpapi/handlers.go#handlers.healthz"
+    ]
+   }
+  ],
+  "business-rules": [
+   {
+    "heading": "",
+    "style": "paragraph",
+    "text": "The service stores all prices in `RON` minor units (bani) as integers to avoid floating-point errors during arithmetic. Conversion to other currencies happens only when building the HTTP response, using fixed indicative rates for `EUR`, `GBP`, `HUF`, and `RON`. The conversion rounds half away from zero to the target currency's display precision.",
+    "cites": [
+     "internal/catalog/pricing.go#Convert",
+     "internal/catalog/product.go#Product",
+     "internal/catalog/pricing.go#fxRates"
+    ]
+   },
+   {
+    "heading": "",
+    "style": "paragraph",
+    "text": "The `discount_percent` field is an integer stored in the product record. When a product has no promotion, the value is 0 and the `list_price` field is omitted from the response.",
+    "cites": [
+     "internal/catalog/product.go#Product",
+     "internal/httpapi/responses.go#ProductResponse"
+    ]
+   },
+   {
+    "heading": "",
+    "style": "paragraph",
+    "text": "The discounted unit price is calculated by multiplying the list price in `RON` bani by `(100 - discount_percent)` and dividing by 100. This integer division rounds the result down to the nearest whole bani.",
+    "cites": [
+     "internal/catalog/product.go#Product.UnitPrice"
+    ]
+   },
+   {
+    "heading": "",
+    "style": "paragraph",
+    "text": "The `list_price` field appears in the response only when `discount_percent` is greater than 0. It represents the original list price converted to the requested `currency`. The conversion uses `math.Round` half away from zero to the target currency's display precision.",
+    "cites": [
+     "internal/httpapi/handlers.go#handlers.product",
+     "internal/catalog/pricing.go#Convert"
+    ]
+   },
+   {
+    "heading": "",
+    "style": "paragraph",
+    "text": "The `currency` query parameter accepts any letter case and ignores surrounding whitespace. If the parameter is empty or omitted, the service defaults to `RON`. Invalid codes return a 400 error with code `invalid_currency`.",
+    "cites": [
+     "internal/httpapi/handlers.go#handlers.product",
+     "internal/catalog/pricing.go#ParseCurrency"
+    ]
+   },
+   {
+    "heading": "",
+    "style": "paragraph",
+    "text": "The `qty` query parameter defaults to 1 if omitted or empty. It must be an integer between 1 and 10 inclusive. Values outside this range return a 400 error.",
+    "cites": [
+     "internal/httpapi/handlers.go#handlers.product",
+     "internal/httpapi/handlers.go#defaultQty",
+     "internal/httpapi/handlers.go#maxQty"
+    ]
+   },
+   {
+    "heading": "",
+    "style": "paragraph",
+    "text": "The `total` amount is the discounted unit price in `RON` bani multiplied by the requested `qty`. This total is then converted to the target `currency` for the response using half-away-from-zero rounding.",
+    "cites": [
+     "internal/httpapi/handlers.go#handlers.product",
+     "internal/catalog/pricing.go#Convert"
+    ]
+   },
+   {
+    "heading": "",
+    "style": "paragraph",
+    "text": "The `available` flag is true if the product's `Stock` is greater than or equal to the requested `qty`. Otherwise, it is false.",
+    "cites": [
+     "internal/httpapi/handlers.go#handlers.product"
+    ]
+   },
+   {
+    "heading": "",
+    "style": "paragraph",
+    "text": "The `id` path parameter must be a positive integer. If it is malformed or less than 1, the service returns a 400 error with code `invalid_id`. Validation of `id` happens before validation of other parameters.",
+    "cites": [
+     "internal/httpapi/handlers.go#handlers.product"
+    ]
+   },
+   {
+    "heading": "",
+    "style": "paragraph",
+    "text": "If the product `id` is valid but does not exist in the store, the service returns a 404 error with code `product_not_found`. This check occurs after parameter validation.",
+    "cites": [
+     "internal/httpapi/handlers.go#handlers.product",
+     "internal/catalog/store.go#Store.Get"
+    ]
+   },
+   {
+    "heading": "",
+    "style": "paragraph",
+    "text": "In the index route, prices are always displayed in `RON`. The service does not support currency conversion or quantity selection for the list of products.",
+    "cites": [
+     "internal/httpapi/handlers.go#handlers.index"
+    ]
+   },
+   {
+    "heading": "",
+    "style": "paragraph",
+    "text": "The index route returns a `price` field for each product, which is the discounted unit price converted to `RON`. It does not include `list_price`, `discount_percent`, or `total`.",
+    "cites": [
+     "internal/httpapi/handlers.go#handlers.index",
+     "internal/httpapi/responses.go#ProductSummary"
+    ]
+   },
+   {
+    "heading": "",
+    "style": "paragraph",
+    "text": "The `in_stock` flag in the index route is true if the product's stock count is greater than 0. It does not consider any requested quantity.",
+    "cites": [
+     "internal/httpapi/handlers.go#handlers.index"
+    ]
+   },
+   {
+    "heading": "",
+    "style": "paragraph",
+    "text": "The `specs` field contains category-specific details such as `brand`, `cpu`, or `author`. Its structure depends on the product's `Category`.",
+    "cites": [
+     "internal/catalog/product.go#Product",
+     "internal/catalog/product.go#LaptopSpecs",
+     "internal/catalog/product.go#BookSpecs"
+    ]
+   },
+   {
+    "heading": "",
+    "style": "paragraph",
+    "text": "The `rating` field is a float64 representing the product's average rating. It appears only in the detail response (`ProductResponse`) and not in the index summary.",
+    "cites": [
+     "internal/catalog/product.go#Product",
+     "internal/httpapi/responses.go#ProductResponse",
+     "internal/httpapi/responses.go#ProductSummary"
+    ]
+   },
+   {
+    "heading": "",
+    "style": "paragraph",
+    "text": "The `URL` field in the index response is a string formatted as `/products/` followed by the product's integer `id`. It provides a direct link to the detail endpoint.",
+    "cites": [
+     "internal/httpapi/handlers.go#handlers.index"
+    ]
+   },
+   {
+    "heading": "",
+    "style": "paragraph",
+    "text": "Error responses use a consistent structure with an `error` object containing `code` and `message`. The `code` is a short identifier like `invalid_id` or `product_not_found`.",
+    "cites": [
+     "internal/httpapi/responses.go#ErrorResponse",
+     "internal/httpapi/responses.go#ErrorBody"
+    ]
+   },
+   {
+    "heading": "",
+    "style": "paragraph",
+    "text": "The service validates `currency` before `qty`, and then `allow_outdated`. The function returns immediately on the first validation error it encounters. If multiple parameters are invalid, only the error for the earliest-validated invalid parameter is returned.",
+    "cites": [
+     "internal/httpapi/handlers.go#handlers.product"
+    ]
+   },
+   {
+    "heading": "",
+    "style": "paragraph",
+    "text": "The `low_stock` flag is true if the product's stock count is greater than 0 and less than 5. Otherwise, it is false.",
+    "cites": [
+     "internal/httpapi/handlers.go#handlers.product",
+     "internal/httpapi/handlers.go#lowStockLimit"
+    ]
+   },
+   {
+    "heading": "",
+    "style": "paragraph",
+    "text": "The `allow_outdated` query parameter defaults to true if omitted or empty. It must be a boolean value; invalid values return a 400 error with code `invalid_allow_outdated`.",
+    "cites": [
+     "internal/httpapi/handlers.go#handlers.product"
+    ]
+   },
+   {
+    "heading": "",
+    "style": "paragraph",
+    "text": "If a product is marked as outdated and `allow_outdated` is false, the service returns a 410 Gone error with code `product_outdated`. This check occurs after parameter validation but before calculating prices.",
+    "cites": [
+     "internal/httpapi/handlers.go#handlers.product",
+     "internal/catalog/product.go#Product"
+    ]
+   },
+   {
+    "heading": "",
+    "style": "paragraph",
+    "text": "The `outdated` field in the response indicates whether a newer version of the product has replaced it. It is always present in the detail response.",
+    "cites": [
+     "internal/httpapi/handlers.go#handlers.product",
+     "internal/httpapi/responses.go#ProductResponse"
+    ]
+   }
+  ],
+  "errors": [
+   {
+    "heading": "",
+    "style": "paragraph",
+    "text": "Errors use a JSON envelope with an `error` object containing `code` and `message` fields, as defined in the `ErrorResponse` and `ErrorBody` types. The service sets the `Content-Type` header to `application/json; charset=utf-8` for responses generated by handlers using `writeJSON`. Unmatched routes return 404 or 405 status codes with a `text/plain` body, as handled by the default Go HTTP mux.",
+    "cites": [
+     "internal/httpapi/responses.go#ErrorResponse",
+     "internal/httpapi/responses.go#ErrorBody",
+     "internal/httpapi/responses.go#writeJSON"
+    ]
+   },
+   {
+    "heading": "",
+    "style": "paragraph",
+    "text": "The `logRequests` middleware runs first, recording the method, path, status code, and duration for every request. It deliberately omits query strings and client IPs to minimize data collection.",
+    "cites": [
+     "internal/httpapi/middleware.go#logRequests"
+    ]
+   },
+   {
+    "heading": "",
+    "style": "paragraph",
+    "text": "The `recoverPanics` middleware runs second and catches any panics that occur during request processing. It logs the panic details and returns a 500 Internal Server Error with an `internal` error code.",
+    "cites": [
+     "internal/httpapi/middleware.go#recoverPanics"
+    ]
+   },
+   {
+    "heading": "",
+    "style": "paragraph",
+    "text": "The router matches the request path and method. If no handler matches, it returns a 404 status with a plain text message for missing paths or a 405 status for wrong methods.",
+    "cites": [
+     "internal/httpapi/router.go#NewRouter"
+    ]
+   },
+   {
+    "heading": "",
+    "style": "paragraph",
+    "text": "The `product` handler validates the path parameter `id` first. If it is not a positive integer, the service returns 400 Bad Request with an `invalid_id` error code.",
+    "cites": [
+     "internal/httpapi/handlers.go#handlers.product"
+    ]
+   },
+   {
+    "heading": "",
+    "style": "paragraph",
+    "text": "Next, the handler validates the `currency` query parameter. If provided and not a supported currency like RON, EUR, HUF, or GBP, it returns 400 Bad Request with an `invalid_currency` error code.",
+    "cites": [
+     "internal/httpapi/handlers.go#handlers.product",
+     "internal/catalog/pricing.go#ParseCurrency"
+    ]
+   },
+   {
+    "heading": "",
+    "style": "paragraph",
+    "text": "Then, the handler validates the `qty` query parameter. If provided and not an integer between 1 and 10 inclusive, it returns 400 Bad Request with an `invalid_qty` error code.",
+    "cites": [
+     "internal/httpapi/handlers.go#handlers.product",
+     "internal/httpapi/handlers.go#maxQty"
+    ]
+   },
+   {
+    "heading": "",
+    "style": "paragraph",
+    "text": "If the `id` is valid, the handler looks up the product in the store. If the product does not exist, it returns 404 Not Found with a `product_not_found` error code.",
+    "cites": [
+     "internal/httpapi/handlers.go#handlers.product",
+     "internal/catalog/store.go#Store.Get"
+    ]
+   },
+   {
+    "heading": "",
+    "style": "paragraph",
+    "text": "If multiple validation errors are present, the service reports only the first one encountered in the order: `id`, then `currency`, then `qty`, then `allow_outdated`.",
+    "cites": [
+     "internal/httpapi/handlers.go#handlers.product"
+    ]
+   },
+   {
+    "heading": "",
+    "style": "paragraph",
+    "text": "The `product` handler calculates the discounted unit price using integer division that rounds down. It converts amounts from RON bani to the target currency using half-away-from-zero rounding and adds a `LowStock` flag when stock is greater than 0 but below the low stock limit of 5.",
+    "cites": [
+     "internal/catalog/product.go#Product.UnitPrice",
+     "internal/catalog/pricing.go#Convert",
+     "internal/httpapi/handlers.go#handlers.product",
+     "internal/httpapi/handlers.go#lowStockLimit"
+    ]
+   },
+   {
+    "heading": "",
+    "style": "paragraph",
+    "text": "The router returns plain text responses for 404 and 405 errors, while all handler-generated errors use the JSON error envelope.",
+    "cites": [
+     "internal/httpapi/router.go#NewRouter"
+    ]
+   },
+   {
+    "heading": "",
+    "style": "paragraph",
+    "text": "The `product` handler validates the `allow_outdated` query parameter next. If provided and not a boolean, it returns 400 Bad Request with an `invalid_allow_outdated` error code.",
+    "cites": [
+     "internal/httpapi/handlers.go#handlers.product"
+    ]
+   },
+   {
+    "heading": "",
+    "style": "paragraph",
+    "text": "After retrieving the product, the handler checks if it is marked as outdated. If `allow_outdated` is false and the product is outdated, it returns 410 Gone with a `product_outdated` error code.",
+    "cites": [
+     "internal/httpapi/handlers.go#handlers.product"
+    ]
+   }
+  ],
+  "operations": [
+   {
+    "heading": "Configuration",
+    "style": "paragraph",
+    "text": "The service listens on the address defined by the PORT environment variable, defaulting to `8080` if unset. The Docker image sets this variable internally via ENV, while local builds rely on the Makefile or shell export.",
+    "cites": [
+     "cmd/server/main.go#run",
+     "Makefile",
+     "Dockerfile"
+    ]
+   },
+   {
+    "heading": "Run locally",
+    "style": "paragraph",
+    "text": "The `make run` target executes the server using `go run ./cmd/server`, passing the PORT variable from the environment. This allows overriding the default port by setting PORT before invoking the command.",
+    "cites": [
+     "Makefile"
+    ]
+   },
+   {
+    "heading": "Build binary",
+    "style": "paragraph",
+    "text": "The `make build` target compiles the service into a static binary at `bin/catalog`. It disables CGO and trims paths to ensure reproducible builds without external dependencies.",
+    "cites": [
+     "Makefile"
+    ]
+   },
+   {
+    "heading": "Test suite",
+    "style": "paragraph",
+    "text": "Running `make test` executes all Go tests in the project using `go test ./...`. The `make vet` target runs static analysis via `go vet ./...` to catch potential issues.",
+    "cites": [
+     "Makefile"
+    ]
+   },
+   {
+    "heading": "Check command",
+    "style": "paragraph",
+    "text": "The `make check` target combines both `vet` and `test` targets, ensuring code quality checks and unit tests pass before deployment.",
+    "cites": [
+     "Makefile"
+    ]
+   },
+   {
+    "heading": "Docker build",
+    "style": "paragraph",
+    "text": "The `make docker-build` command creates an image named `catalog-poc:local` using a multi-stage Dockerfile. The first stage builds the binary with Go 1.26-alpine, while the second uses distroless static-debian12.",
+    "cites": [
+     "Makefile",
+     "Dockerfile"
+    ]
+   },
+   {
+    "heading": "Docker run",
+    "style": "paragraph",
+    "text": "The `make docker-run` target starts a container from the built image, mapping port 8080 to the host. It runs as user nonroot:nonroot and exposes only the catalog service.",
+    "cites": [
+     "Makefile",
+     "Dockerfile"
+    ]
+   },
+   {
+    "heading": "Clean artifacts",
+    "style": "paragraph",
+    "text": "The `make clean` target removes the `bin` directory, deleting any previously built binaries to ensure a fresh state for subsequent builds.",
+    "cites": [
+     "Makefile"
+    ]
+   },
+   {
+    "heading": "Server timeouts",
+    "style": "paragraph",
+    "text": "The HTTP server enforces ReadHeaderTimeout of 5 seconds, ReadTimeout and WriteTimeout of 10 seconds each, and IdleTimeout of 60 seconds. These limits prevent resource exhaustion from slow clients.",
+    "cites": [
+     "cmd/server/main.go#run"
+    ]
+   },
+   {
+    "heading": "Shutdown behavior",
+    "style": "paragraph",
+    "text": "On SIGINT or SIGTERM, the server initiates a graceful shutdown with a 10-second timeout context. It logs \"shutting down\" before calling srv.Shutdown to finish in-flight requests.",
+    "cites": [
+     "cmd/server/main.go#run"
+    ]
+   },
+   {
+    "heading": "Health check",
+    "style": "paragraph",
+    "text": "No explicit health check endpoint is defined in the source code. The service responds to any HTTP request routed through httpapi.NewRouter, which uses the catalog store for product data.",
+    "cites": [
+     "cmd/server/main.go#run",
+     "internal/catalog/store.go#NewStore"
+    ]
+   },
+   {
+    "heading": "Logging format",
+    "style": "paragraph",
+    "text": "Access logs are written in JSON format using slog, recording method, path, status code, and duration in milliseconds. Client IPs and query strings are excluded for data minimization.",
+    "cites": [
+     "cmd/server/main.go#main",
+     "internal/httpapi/middleware.go#logRequests"
+    ]
+   },
+   {
+    "heading": "Version differences",
+    "style": "paragraph",
+    "text": "The go.mod file specifies Go version 1.22, while the Dockerfile uses golang:1.26-alpine for building. This discrepancy suggests the build environment is newer than the module requirement.",
+    "cites": [
+     "go.mod",
+     "Dockerfile"
+    ]
+   }
+  ],
+  "changing-safely": [
+   {
+    "heading": "",
+    "style": "paragraph",
+    "text": "`TestConvert` in `internal/catalog/pricing_test.go` validates the rounding logic and exchange rate application for RON, EUR, and HUF. It confirms that `Convert` rounds half away from zero to the currency's display precision using the fixed rates defined in `fxRates`. Changing `fractionDigits`, `fxRates`, or adding new currencies requires updating these expected values. The test does not include a case for GBP despite it being supported by `ParseCurrency` and `fxRates`.",
+    "cites": [
+     "internal/catalog/pricing_test.go#TestConvert",
+     "internal/catalog/pricing.go#Convert",
+     "internal/catalog/pricing.go#fractionDigits",
+     "internal/catalog/pricing.go#fxRates"
+    ]
+   },
+   {
+    "heading": "",
+    "style": "paragraph",
+    "text": "`TestParseCurrency` ensures that `ParseCurrency` accepts case-insensitive input and trims whitespace, while rejecting unsupported codes like \"USD\" or empty strings. It verifies that an error is returned for invalid currencies but does not check the specific content of the error message.",
+    "cites": [
+     "internal/catalog/pricing_test.go#TestParseCurrency",
+     "internal/catalog/pricing.go#ParseCurrency"
+    ]
+   },
+   {
+    "heading": "",
+    "style": "paragraph",
+    "text": "`TestUnitPriceRoundsDiscountDown` and `TestUnitPriceWithoutDiscount` verify that `Product.UnitPrice` performs integer division, rounding the discounted price down. They confirm that a 15% discount on 999 bani results in 849 bani, and no discount returns the original price.",
+    "cites": [
+     "internal/catalog/pricing_test.go#TestUnitPriceRoundsDiscountDown",
+     "internal/catalog/pricing_test.go#TestUnitPriceWithoutDiscount",
+     "internal/catalog/product.go#Product.UnitPrice"
+    ]
+   },
+   {
+    "heading": "",
+    "style": "paragraph",
+    "text": "`TestIndex` checks that the `/` endpoint returns all products sorted by ID, with correct counts and discounted prices in RON. It also verifies that out-of-stock items are correctly flagged as `InStock: false`.",
+    "cites": [
+     "internal/httpapi/handlers_test.go#TestIndex",
+     "internal/httpapi/handlers.go#handlers.index"
+    ]
+   },
+   {
+    "heading": "",
+    "style": "paragraph",
+    "text": "`TestProduct` validates the `/products/{id}` endpoint for discounted and non-discounted items across multiple currencies. It confirms that `ListPrice` is only included when a discount exists, and that `Available` reflects stock levels against quantity. The test also verifies that an out-of-stock product returns `Available: false` and `Stock: 0`.",
+    "cites": [
+     "internal/httpapi/handlers_test.go#TestProduct",
+     "internal/httpapi/handlers.go#handlers.product"
+    ]
+   },
+   {
+    "heading": "",
+    "style": "paragraph",
+    "text": "`TestProductErrors` ensures that invalid IDs, currencies, and quantities return appropriate 400 status codes with specific error codes. It verifies that unknown product IDs return a 404 `product_not_found` error.",
+    "cites": [
+     "internal/httpapi/handlers_test.go#TestProductErrors",
+     "internal/httpapi/handlers.go#handlers.product"
+    ]
+   },
+   {
+    "heading": "",
+    "style": "paragraph",
+    "text": "`TestRouting` confirms that the `/healthz` endpoint returns a 200 status with `Status: \"ok\"`, unknown paths return 404, and unsupported methods like POST on `/` return 405.",
+    "cites": [
+     "internal/httpapi/handlers_test.go#TestRouting",
+     "internal/httpapi/router.go#NewRouter"
+    ]
+   },
+   {
+    "heading": "",
+    "style": "paragraph",
+    "text": "`logRequests` in `middleware.go` logs only method, path, status, and duration for GDPR compliance, explicitly omitting query strings and client IPs. This behavior is not tested by unit tests but is a deliberate privacy decision.",
+    "cites": [
+     "internal/httpapi/middleware.go#logRequests"
+    ]
+   },
+   {
+    "heading": "",
+    "style": "paragraph",
+    "text": "`recoverPanics` in `middleware.go` catches panics, logs them with stack traces, and returns a 500 internal error. It re-panics on `http.ErrAbortHandler`. This middleware wraps all handlers via `NewRouter`.",
+    "cites": [
+     "internal/httpapi/middleware.go#recoverPanics",
+     "internal/httpapi/router.go#NewRouter"
+    ]
+   },
+   {
+    "heading": "",
+    "style": "paragraph",
+    "text": "`SeedProducts` in `store.go` defines the fixed catalog for the PoC, including three products with specific IDs, slugs, and specs. The third product is marked as outdated. Any changes to this data must be reflected in tests that rely on these values.",
+    "cites": [
+     "internal/catalog/store.go#SeedProducts"
+    ]
+   },
+   {
+    "heading": "",
+    "style": "paragraph",
+    "text": "`NewStore` sorts products by ID using `slices.SortFunc`. The `List` method returns a clone of this sorted slice, ensuring consistent ordering. Tests like `TestIndex` depend on this order.",
+    "cites": [
+     "internal/catalog/store.go#NewStore",
+     "internal/catalog/store.go#Store.List"
+    ]
+   },
+   {
+    "heading": "",
+    "style": "paragraph",
+    "text": "`writeJSON` and `writeError` in `responses.go` handle HTTP responses, setting the content type to JSON. Errors are structured with a code and message. These functions are used by all handlers but have no direct tests; their behavior is verified indirectly through handler tests.",
+    "cites": [
+     "internal/httpapi/responses.go#writeJSON",
+     "internal/httpapi/responses.go#writeError"
+    ]
+   },
+   {
+    "heading": "",
+    "style": "paragraph",
+    "text": "`lowStockLimit` is a constant set to 5 in `handlers.go`. It determines when the `LowStock` field in `ProductResponse` is true. This value must be changed in both the constant definition and any tests that check for low stock warnings, though no such test currently exists.",
+    "cites": [
+     "internal/httpapi/handlers.go#lowStockLimit"
+    ]
+   },
+   {
+    "heading": "",
+    "style": "paragraph",
+    "text": "`TestOutdated` in `internal/httpapi/handlers_test.go` validates the behavior of the `allow_outdated` query parameter. It confirms that outdated products are returned by default, can be excluded with `false`, and are included when explicitly allowed.",
+    "cites": [
+     "internal/httpapi/handlers_test.go#TestOutdated",
+     "internal/httpapi/handlers.go#handlers.product"
+    ]
+   },
+   {
+    "heading": "",
+    "style": "paragraph",
+    "text": "`Product.Outdated` is a boolean field added to the `Product` struct. It indicates whether a newer version of the product exists but does not prevent sales unless filtered by the API.",
+    "cites": [
+     "internal/catalog/product.go#Product.UnitPrice"
+    ]
+   },
+   {
+    "heading": "",
+    "style": "paragraph",
+    "text": "`handlers.product` checks the `allow_outdated` query parameter, defaulting to true. If a product is outdated and the flag is false, it returns a 410 Gone error with code `product_outdated`.",
+    "cites": [
+     "internal/httpapi/handlers.go#handlers.product"
+    ]
+   },
+   {
+    "heading": "",
+    "style": "paragraph",
+    "text": "`ProductResponse.Outdated` is a boolean field included in the JSON response for product details. It reflects the `Outdated` status of the underlying product.",
+    "cites": [
+     "internal/httpapi/responses.go#writeError"
+    ]
+   }
+  ]
+ },
+ "confirmed": {
+  "GET /": [
+   "0d917aaf53e2fce9",
+   "1cba721a665e5c1e",
+   "3dbf1ef74096c52d",
+   "5b3062ee01ae061e",
+   "8b91e67dbb4b3b26",
+   "a3ef10097e4a9474",
+   "b0f745cc19421d82",
+   "c757f14e1e98993a",
+   "cb37daee1c5a8865",
+   "dde1761ba924f4ea",
+   "ead07748a4b38bc7",
+   "fea7b6cc9c93ee78"
+  ],
+  "GET /healthz": [
+   "57fc9c92f9add221",
+   "5ac7f67cdeadebcd",
+   "5daa68e0b96c6d06",
+   "68329ae668e40336",
+   "e1d39c08fcd40a49"
+  ],
+  "GET /products/{id}": [
+   "05ead49bbcb07378",
+   "0a12c9827d0564df",
+   "17000f83fd86a850",
+   "23705f889eede99d",
+   "32646cd7fed2573d",
+   "36bd8761d8e51142",
+   "3839060f6773e4f1",
+   "389bce5f18913848",
+   "3c90c8668097fdff",
+   "491e0e8f74a12f15",
+   "4c4091becbd6ffe1",
+   "4dd4b440e55f305e",
+   "51669aa04e6952f0",
+   "5b57d387382fccc5",
+   "65b689842dc6adda",
+   "735aed00f88579fd",
+   "76d06f7f05625583",
+   "7b8f156340d8b0dd",
+   "80ff46d7a15e39e3",
+   "8362080f3e64e8e4",
+   "85732d9b1803d248",
+   "9c43fa8893231550",
+   "a1e8d64e6a96e69d",
+   "a4039254f5e0378f",
+   "a9f73297b0dad94c",
+   "aa6200aec74e780f",
+   "aacf7ca9f7a51805",
+   "b2702ffcec71e16a",
+   "b5b62802545e058d",
+   "be9ab4c43f64a3c3",
+   "c4485c5a2fbfba35",
+   "d9afe663424df6c9",
+   "e2f39c402fcbb4ef",
+   "e4c96c0359b6b8a3",
+   "e72d5a831da19298",
+   "e8fbbca02bd19c3f",
+   "e9d9d0f25b9c87b8",
+   "f2c51b1efffa3999",
+   "f2e6747352b1afd1"
+  ],
+  "overview": [
+   "157c2cb662faf00b",
+   "15ab3942108682cc",
+   "2d52d0f42d46bffb",
+   "4a66988e2bfb40d0",
+   "5dade2b9ca0e02a3",
+   "69269f7161e8997c",
+   "76f3fd8ee9941a10",
+   "88acf3a20dbeff20",
+   "88df487ca3772131",
+   "8bc08193c46f0425",
+   "ab7026183f0ea6aa",
+   "b58afff1f2fff729",
+   "b92f6f3c2774ae3e",
+   "ba60df746d33eac6",
+   "bdbecae4e7316421",
+   "ce2fa2603d785ea6",
+   "e40ca1d8026cd2c9",
+   "f5bc52f893457567",
+   "ff29f52e61de58e2"
+  ],
+  "architecture": [
+   "0607c58665e29846",
+   "08612d7aabb29250",
+   "09310ea712af85db",
+   "0c34c09979a3f756",
+   "1524b3cf78d81e5c",
+   "176db1dbc7ae079e",
+   "22a40b36cbd58457",
+   "246ef2594979a8d7",
+   "28bf30dbad16fb45",
+   "3f4302eb8ef7f7bd",
+   "3fbdbd6e3de44f15",
+   "4fc9b2ebbc7b74d5",
+   "5143321ab8023d25",
+   "5dc0fdf4bba3fde2",
+   "5fa64c4eec944844",
+   "62024d0b104759fa",
+   "6450cf1999947808",
+   "69be44fee53af52b",
+   "6c300e3cc11c105d",
+   "6decdb213c42ff0c",
+   "78b965ee78c9725c",
+   "7dbdcc4f424882e6",
+   "7dc9785ebc799c18",
+   "8de6cdfb1c14fdd2",
+   "941e3b84d1dd4671",
+   "94e6d91ab2706708",
+   "9b6efe277f1a9505",
+   "a2044844127dfba4",
+   "a858d97cf312791f",
+   "aa23f07bb7e86ec4",
+   "ab6054137716233f",
+   "c00ee7ed5473f5fc",
+   "c2c5ff92fa6d32b7",
+   "c307e7f125f4b740",
+   "c9b30b077081cdaa",
+   "de2c99772d602339",
+   "e4e8fee43bb71c23",
+   "e8901da6098ab572",
+   "e8fb57a12310b13a",
+   "e955a450b384f6a1",
+   "f6e5acf8fb314c45",
+   "f745d99f5fe01afc",
+   "f7d176040fbe1149",
+   "f9c1972dcdc0fd45",
+   "ff105d1f9cc264c6"
+  ],
+  "business-rules": [
+   "000d069c873ce5b5",
+   "07f87c7477d7a794",
+   "085250c8c67b279b",
+   "09d19c3728a0951f",
+   "0f97a66b28952f4f",
+   "126510065ef38161",
+   "160f2dd7c3fbd9aa",
+   "16abe93eedd8aa7b",
+   "17328ac04e0da748",
+   "17364d7f16db5028",
+   "1ac35d278538058b",
+   "1d3f80db578a0bb3",
+   "1f7c2543f8ebe8b6",
+   "218400c3c2fafaca",
+   "232b8f8a26200e1f",
+   "26fa3e05e0f3547f",
+   "271058306d7fe8f3",
+   "279f3809acfbe0f8",
+   "2a508083681c6555",
+   "2b7f12ca7ce98065",
+   "2cc1056c5836b7e3",
+   "2d5525baae55a0a6",
+   "2ef9140f8a91f14d",
+   "2f5c77413615a594",
+   "2fad6d0e8fe51727",
+   "2ff228d805b4f1d0",
+   "3baa75af9e328309",
+   "418132ff9588e789",
+   "419e4429610e1185",
+   "42eae41670381cf0",
+   "45cbaca8223b4bee",
+   "462fba99a81ac45a",
+   "463d18caf9223758",
+   "467185bfe4a0ed01",
+   "4ec43a6ac5494eed",
+   "52585c3eaedd98cc",
+   "541ae29923dc071f",
+   "55d2a5457e6c6a95",
+   "57d1a1e72addb415",
+   "58d6ec530f021871",
+   "5a797a953bc95e72",
+   "5b25e47ce7cf0f2f",
+   "5bcbe0d480c92e6b",
+   "5c1acac01ec64065",
+   "5ce9146ce75d0510",
+   "5cf35ac0a6425ca3",
+   "5e15f4a6b46c4a8b",
+   "683f19ea098d19b4",
+   "6a4755c49ec228bf",
+   "6b9b365e6ccd16ad",
+   "6e4c19fe695772c5",
+   "6f688a2d944a93b3",
+   "71150ccad6c90aef",
+   "7537ae76c59e24d7",
+   "765b1fdb0b026cca",
+   "78e4cbc326c1c6ce",
+   "7be0cf7845a3526a",
+   "7c2e596c0f2d2ce5",
+   "843cb35a9b9c1595",
+   "84fcfd565f4d93c9",
+   "8a1b6a5cc830b324",
+   "8ccf4a1fadfdbaa6",
+   "8d060a1b901021fa",
+   "91a2c08b776beabc",
+   "943f83d1d3ce11dd",
+   "9af8cc48239c0af3",
+   "9d479d8e436bd992",
+   "a13339d414af86ad",
+   "a31651d892254e01",
+   "a39b0f6ecf9ec1ed",
+   "a4ff1934513b097c",
+   "b019f2acb4c87baa",
+   "b240ad4e86457e14",
+   "b2c9c221737aa05c",
+   "b4cadfb701ffc826",
+   "b77d5d528bae9ffe",
+   "b9678a395ff219a6",
+   "bdfe55b2b4f72ab5",
+   "bea0380b2b9648e2",
+   "c097bcee3b365e1c",
+   "c12d4fa5218228ec",
+   "c38ca44039f320cc",
+   "cd2818214d45c6e2",
+   "cd7f1fe3e68be44f",
+   "cda6893c42eef101",
+   "ce3e1584d33dee85",
+   "cebc4b1edb5883fd",
+   "cff50526986a9c7c",
+   "d0173320c5d7d010",
+   "d219125eee19379c",
+   "d5940808a7d5e2a1",
+   "d5c7de74170636ad",
+   "d69615dd6609c428",
+   "d77769cb63d6569a",
+   "d8248f1678af592a",
+   "daa01bbd2a233f49",
+   "e3970b2cbf561c06",
+   "e449b4ade0868126",
+   "e82fbdd2fac9df48",
+   "e9701bb89fe7d1b7",
+   "ea0b2392e1a308bf",
+   "ecc15d6275d7c3a9",
+   "eeb0ee94c2c2a6fe",
+   "efe5b9db9fc7d426",
+   "f0c0eb88e090ce3b",
+   "f8b33dba5a41390b",
+   "fe564f5088a154e0",
+   "ffa1362fb3a0029b"
+  ],
+  "errors": [
+   "025bc382dacb5018",
+   "03d9ecb012af027a",
+   "0b1e27fd0ce5a242",
+   "1131f7df79566caa",
+   "161d6f500d4dbe23",
+   "16ec31589858e9d2",
+   "234c938437624d9d",
+   "2909ee34f21636c3",
+   "2c64411cdc590c02",
+   "3891d71e9f0d8194",
+   "3b10d0509c083901",
+   "3b436df30ef9b06f",
+   "3d6ae4f0e6014eda",
+   "40ebe052437866c5",
+   "422d5ec51951e789",
+   "45f6d2068099604a",
+   "48a5b7fff9084371",
+   "4a29432409288f1f",
+   "4bc0e6acbdad0b10",
+   "594271e3946d8a1d",
+   "63307482779a6872",
+   "668d529c4715952b",
+   "68e3ce9eef3abcda",
+   "6e71f601453a2410",
+   "7fc31c6a73cf3e91",
+   "8626ccee0796b844",
+   "86763d7c507cabb2",
+   "8c2ad0ed863fec99",
+   "95ddd5ee5b75ff1c",
+   "9c94e1d4590ac3b7",
+   "a3c41822a138b6cc",
+   "aa706d07326d49db",
+   "ab89b8a8e8548857",
+   "ad5ea5e2bf4312ee",
+   "b4da0c97a81b8184",
+   "beaf6b4c196ac7b7",
+   "c7285e3c51c53480",
+   "d03157f635abe6f3",
+   "d3c977e7081a88ee",
+   "d72b35a11991e716",
+   "d849e73e8a7fdc67",
+   "e4f765034087610a",
+   "e8e33ed026e9aa0e",
+   "ee53276b4bc5bd3a",
+   "fbd018fa4920530b",
+   "fcd9d2ff146d7321",
+   "fcfe4a187c2655b7",
+   "fd9b27cf78a0eecd"
+  ],
+  "operations": [
+   "0d7ec86939dd5665",
+   "12bb306112accdc8",
+   "2807a6f0c8dc2da4",
+   "384d124caa219d82",
+   "3b268f1bcac714d5",
+   "488a918448804299",
+   "4ea835a8dba1cd7e",
+   "4f254828afd99e02",
+   "4fa11a8bc0289f47",
+   "5106cec71a987670",
+   "6b917a02275b2e86",
+   "6f0bd479ea93bd1f",
+   "78291323cc8945c7",
+   "7cd1f21c9994788b",
+   "9e76c5bddd54aa26",
+   "ad381f9b380e1457",
+   "bf047e35c3db2448",
+   "c2854dfb3d6bb87c",
+   "c804e1445e9d5e2d",
+   "cd05cc6f0c22d5a9",
+   "dfcfb46162a8c5b5",
+   "e4a7acd5387c7f98",
+   "e93c358d7e20ce1f",
+   "eb25547955dbe537"
+  ],
+  "changing-safely": [
+   "038337418a164397",
+   "063715d69c7fd1a0",
+   "0dcabb10cc515ed2",
+   "11394381bff6ef59",
+   "1338a83bc61e591c",
+   "181aa5decec9b360",
+   "18e2afc2243fddcb",
+   "196b7c5cf168acea",
+   "1dc90c63bef673fb",
+   "1edc123cbfba4768",
+   "2337f66c070a09d2",
+   "24fbb5f149fb6ca2",
+   "2b940d9f848166a3",
+   "3814323aa11739e9",
+   "39df067308be4108",
+   "3fdaaac0ce7004a0",
+   "44c1d2d43eee6beb",
+   "44e0616fe1004c00",
+   "514d0d6c738e3322",
+   "697ad1ff895faf5a",
+   "6b3e34d3a9258976",
+   "732ccb5aea96eeda",
+   "75bfbb1131c74070",
+   "7b09177c4226db87",
+   "8734c80a41ef694f",
+   "8845af4e20f19d0c",
+   "8c5dc5a36ee29c2f",
+   "8ce8b1d636c3d7d0",
+   "95345123782d155d",
+   "97bce690cc35d3df",
+   "988af8120dcf4eb4",
+   "9bd1771a2f0a0f1e",
+   "a2338f011195e4cf",
+   "a90e985b3081009e",
+   "ab4a405fc0e5d759",
+   "ab7bc7d5f4ca99bc",
+   "aef1cbcf80bd507f",
+   "b09a931d4e6239b5",
+   "b80d5cd1304c1b3f",
+   "bdb7751d94c8c891",
+   "bf859bb7ab60156e",
+   "c2c5648e623845f2",
+   "c5c097121efb6f56",
+   "cc68a73d203524c9",
+   "cda6a52bcdb431d0",
+   "cdcd76e8c3c5964d",
+   "ce66ab10c207ec6f",
+   "cfccfcfd20a86f45",
+   "d5f4e6a869ac2c30",
+   "d5f65e71c4e769d7",
+   "d7a56cb2cadd2e1d",
+   "ddba53784c95e96d",
+   "e2e6821247e6d445",
+   "e539d84c017bdd5a",
+   "e5f958c7c3c5734d",
+   "e6655b507a1ad05b",
+   "e9e6a682467903b8",
+   "ebccf69d27054f3b",
+   "f0e8953b189da0a6",
+   "f869b7df56acbeef",
+   "fc4c812b3fdc3153",
+   "fe8aa7d7d5d2a666"
+  ]
+ }
+}

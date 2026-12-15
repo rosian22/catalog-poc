@@ -1,0 +1,283 @@
+basePath: /
+definitions:
+  httpapi.ErrorBody:
+    properties:
+      code:
+        type: string
+      message:
+        type: string
+    type: object
+  httpapi.ErrorResponse:
+    properties:
+      error:
+        $ref: '#/definitions/httpapi.ErrorBody'
+    type: object
+  httpapi.HealthResponse:
+    properties:
+      status:
+        type: string
+    type: object
+  httpapi.IndexResponse:
+    properties:
+      count:
+        type: integer
+      products:
+        items:
+          $ref: '#/definitions/httpapi.ProductSummary'
+        type: array
+    type: object
+  httpapi.Money:
+    properties:
+      amount:
+        type: number
+      currency:
+        description: 'One of: RON, EUR, HUF, GBP.'
+        type: string
+    type: object
+  httpapi.ProductResponse:
+    properties:
+      available:
+        type: boolean
+      category:
+        description: 'One of: electronics, books, fashion.'
+        type: string
+      description:
+        type: string
+      discount_percent:
+        description: Left out of the JSON when empty.
+        type: integer
+      id:
+        type: integer
+      list_price:
+        allOf:
+        - $ref: '#/definitions/httpapi.Money'
+        description: Left out of the JSON when empty.
+      low_stock:
+        type: boolean
+      name:
+        type: string
+      outdated:
+        type: boolean
+      quantity:
+        type: integer
+      rating:
+        type: number
+      slug:
+        type: string
+      specs:
+        description: 'Shape depends on the product: catalog.ApparelSpecs, catalog.BookSpecs,
+          catalog.LaptopSpecs.'
+      stock:
+        type: integer
+      total:
+        $ref: '#/definitions/httpapi.Money'
+      unit_price:
+        $ref: '#/definitions/httpapi.Money'
+    type: object
+  httpapi.ProductSummary:
+    properties:
+      category:
+        description: 'One of: electronics, books, fashion.'
+        type: string
+      id:
+        type: integer
+      in_stock:
+        type: boolean
+      name:
+        type: string
+      price:
+        $ref: '#/definitions/httpapi.Money'
+      slug:
+        type: string
+      url:
+        type: string
+    type: object
+info:
+  contact: {}
+  description: A small product catalog HTTP service in Go (standard library only).
+  title: catalog API
+  version: unversioned
+paths:
+  /:
+    get:
+      description: The GET / endpoint returns an HTTP 200 response containing the
+        full product catalog. The body includes the total count and a list of product
+        summaries, each with pricing in RON using integer arithmetic for discounts.
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Success.
+          schema:
+            $ref: '#/definitions/httpapi.IndexResponse'
+        "500":
+          description: 'internal: An unexpected error or panic in the service.'
+          schema:
+            $ref: '#/definitions/httpapi.ErrorResponse'
+      summary: Returns a list of all products.
+      x-error-codes:
+        "500":
+        - internal
+  /healthz:
+    get:
+      description: This endpoint returns a JSON response with the service status set
+        to 'ok'. It does not accept any parameters. The response body contains a single
+        field named 'status'.
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Success.
+          schema:
+            $ref: '#/definitions/httpapi.HealthResponse'
+        "500":
+          description: 'internal: An unexpected error or panic in the service.'
+          schema:
+            $ref: '#/definitions/httpapi.ErrorResponse'
+      summary: Returns health status.
+      x-error-codes:
+        "500":
+        - internal
+  /products/{id}:
+    get:
+      description: This endpoint retrieves a single product by its ID, returning pricing
+        in RON or an optionally specified currency (RON, EUR, HUF, GBP). It calculates
+        the total price based on a requested quantity, which defaults to 1 if omitted.
+        The response includes product metadata, discounted unit prices when applicable,
+        stock availability for the given quantity, and whether the product is outdated.
+      parameters:
+      - description: The positive integer ID of the product to retrieve.
+        in: path
+        minimum: 1
+        name: id
+        required: true
+        type: integer
+      - default: RON
+        description: The currency code for price conversion. Accepts any letter case
+          and trims whitespace.
+        enum:
+        - RON
+        - EUR
+        - HUF
+        - GBP
+        in: query
+        name: currency
+        type: string
+      - default: 1
+        description: The quantity of the product to include in the total price calculation.
+        in: query
+        maximum: 10
+        minimum: 1
+        name: qty
+        type: integer
+      - default: true
+        description: Whether to return outdated products. If set to false and the
+          product is outdated, a 410 Gone error is returned.
+        in: query
+        name: allow_outdated
+        type: boolean
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: The product is found and parameters are valid.
+          schema:
+            $ref: '#/definitions/httpapi.ProductResponse'
+        "400":
+          description: 'invalid_id: The ID parameter is not an integer or less than
+            1. invalid_currency: The currency parameter is provided but not one of
+            RON, EUR, HUF, or GBP. invalid_qty: The qty parameter is not an integer
+            or outside the range [1, 10]. invalid_allow_outdated: The allow_outdated
+            parameter is provided but not a valid boolean.'
+          schema:
+            $ref: '#/definitions/httpapi.ErrorResponse'
+        "404":
+          description: 'product_not_found: No product exists with the given ID.'
+          schema:
+            $ref: '#/definitions/httpapi.ErrorResponse'
+        "410":
+          description: 'product_outdated: The product is outdated and allow_outdated
+            is false.'
+          schema:
+            $ref: '#/definitions/httpapi.ErrorResponse'
+        "500":
+          description: 'internal: An unexpected error occurred while retrieving the
+            product.'
+          schema:
+            $ref: '#/definitions/httpapi.ErrorResponse'
+      summary: Get product details with optional currency, quantity, and outdated
+        flag.
+      x-error-codes:
+        "400":
+        - invalid_id
+        - invalid_currency
+        - invalid_qty
+        - invalid_allow_outdated
+        "404":
+        - product_not_found
+        "410":
+        - product_outdated
+        "500":
+        - internal
+      x-field-variants:
+        specs:
+          catalog.ApparelSpecs:
+            additionalProperties: false
+            properties:
+              color:
+                type: string
+              material:
+                type: string
+              sizes:
+                items:
+                  type: string
+                type: array
+            required:
+            - sizes
+            - color
+            - material
+            type: object
+          catalog.BookSpecs:
+            additionalProperties: false
+            properties:
+              author:
+                type: string
+              format:
+                type: string
+              isbn:
+                type: string
+              language:
+                type: string
+              pages:
+                type: integer
+            required:
+            - author
+            - pages
+            - isbn
+            - language
+            - format
+            type: object
+          catalog.LaptopSpecs:
+            additionalProperties: false
+            properties:
+              brand:
+                type: string
+              cpu:
+                type: string
+              ram_gb:
+                type: integer
+              screen_inches:
+                type: number
+              storage_gb:
+                type: integer
+              warranty_months:
+                type: integer
+            required:
+            - brand
+            - cpu
+            - ram_gb
+            - storage_gb
+            - screen_inches
+            - warranty_months
+            type: object
+swagger: "2.0"
