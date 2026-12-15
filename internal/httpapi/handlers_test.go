@@ -115,6 +115,8 @@ func TestProductErrors(t *testing.T) {
 		{"/products/1?qty=two", http.StatusBadRequest, "invalid_qty"},
 		{"/products/99", http.StatusNotFound, "product_not_found"},
 		{"/products/99?currency=USD", http.StatusBadRequest, "invalid_currency"},
+		{"/products/1?allow_outdated=maybe", http.StatusBadRequest, "invalid_allow_outdated"},
+		{"/products/3?allow_outdated=false", http.StatusGone, "product_outdated"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.path, func(t *testing.T) {
@@ -124,6 +126,22 @@ func TestProductErrors(t *testing.T) {
 				t.Errorf("error.code = %q, want %q", got.Error.Code, tt.code)
 			}
 		})
+	}
+}
+
+func TestOutdated(t *testing.T) {
+	srv := newTestServer(t)
+
+	for path, want := range map[string]bool{
+		"/products/1?allow_outdated=false": false,
+		"/products/3":                      true,
+		"/products/3?allow_outdated=true":  true,
+	} {
+		var got ProductResponse
+		getJSON(t, srv, path, http.StatusOK, &got)
+		if got.Outdated != want {
+			t.Errorf("%s: outdated = %v, want %v", path, got.Outdated, want)
+		}
 	}
 }
 

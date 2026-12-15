@@ -82,6 +82,7 @@ func SeedProducts() []Product {
 			PriceMinor:  5900,
 			Stock:       0,
 			Rating:      4.1,
+			Outdated:    true,
 			Specs: ApparelSpecs{
 				Sizes:    []string{"S", "M", "L", "XL"},
 				Color:    "navy",

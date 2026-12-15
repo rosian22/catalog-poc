@@ -39,6 +39,7 @@ type ProductResponse struct {
 	Stock           int     `json:"stock"`
 	Available       bool    `json:"available"`
 	LowStock        bool    `json:"low_stock"`
+	Outdated        bool    `json:"outdated"`
 	Rating          float64 `json:"rating"`
 	Specs           any     `json:"specs"`
 }

@@ -22,7 +22,8 @@ type Product struct {
 	DiscountPercent int   // 0 when the product is not on promotion
 	Stock           int
 	Rating          float64
-	Specs           any // LaptopSpecs, BookSpecs or ApparelSpecs, depending on Category
+	Outdated        bool // a newer version replaced it; it can still be sold
+	Specs           any  // LaptopSpecs, BookSpecs or ApparelSpecs, depending on Category
 }
 
 // UnitPrice is the price of one unit in RON bani after the discount.

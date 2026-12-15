@@ -70,6 +70,14 @@ func (h *handlers) product(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
+	allowOutdated := true
+	if raw := query.Get("allow_outdated"); raw != "" {
+		if allowOutdated, err = strconv.ParseBool(raw); err != nil {
+			writeError(w, http.StatusBadRequest, "invalid_allow_outdated", "allow_outdated must be true or false")
+			return
+		}
+	}
+
 	p, err := h.store.Get(id)
 	if errors.Is(err, catalog.ErrNotFound) {
 		writeError(w, http.StatusNotFound, "product_not_found", fmt.Sprintf("product %d does not exist", id))
@@ -77,6 +85,11 @@ func (h *handlers) product(w http.ResponseWriter, r *http.Request) {
 	}
 	if err != nil {
 		writeError(w, http.StatusInternalServerError, "internal", "internal server error")
+		return
+	}
+
+	if p.Outdated && !allowOutdated {
+		writeError(w, http.StatusGone, "product_outdated", fmt.Sprintf("product %d is outdated", id))
 		return
 	}
 
@@ -93,6 +106,7 @@ func (h *handlers) product(w http.ResponseWriter, r *http.Request) {
 		Stock:       p.Stock,
 		Available:   p.Stock >= qty,
 		LowStock:    p.Stock > 0 && p.Stock < lowStockLimit,
+		Outdated:    p.Outdated,
 		Rating:      p.Rating,
 		Specs:       p.Specs,
 	}
