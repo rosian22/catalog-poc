@@ -13,6 +13,10 @@ import (
 	"catalog/internal/httpapi"
 )
 
+// @title catalog API
+// @version unversioned
+// @description A small product catalog HTTP service in Go (standard library only).
+// @BasePath /
 func main() {
 	logger := slog.New(slog.NewJSONHandler(os.Stdout, nil))
 	if err := run(logger); err != nil {
