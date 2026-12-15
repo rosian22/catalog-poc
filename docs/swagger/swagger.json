@@ -1,0 +1,374 @@
+{
+    "swagger": "2.0",
+    "info": {
+        "description": "A small product catalog HTTP service in Go (standard library only).",
+        "title": "catalog API",
+        "contact": {},
+        "version": "unversioned"
+    },
+    "basePath": "/",
+    "paths": {
+        "/": {
+            "get": {
+                "description": "The GET / endpoint returns an HTTP 200 response containing the full product catalog. The body includes the total count and a list of product summaries, each with pricing in RON using integer arithmetic for discounts.",
+                "produces": [
+                    "application/json"
+                ],
+                "summary": "Returns a list of all products.",
+                "responses": {
+                    "200": {
+                        "description": "Success.",
+                        "schema": {
+                            "$ref": "#/definitions/httpapi.IndexResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "internal: An unexpected error or panic in the service.",
+                        "schema": {
+                            "$ref": "#/definitions/httpapi.ErrorResponse"
+                        }
+                    }
+                },
+                "x-error-codes": {
+                    "500": [
+                        "internal"
+                    ]
+                }
+            }
+        },
+        "/healthz": {
+            "get": {
+                "description": "This endpoint returns a JSON response with the service status set to 'ok'. It does not accept any parameters. The response body contains a single field named 'status'.",
+                "produces": [
+                    "application/json"
+                ],
+                "summary": "Returns health status.",
+                "responses": {
+                    "200": {
+                        "description": "Success.",
+                        "schema": {
+                            "$ref": "#/definitions/httpapi.HealthResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "internal: An unexpected error or panic in the service.",
+                        "schema": {
+                            "$ref": "#/definitions/httpapi.ErrorResponse"
+                        }
+                    }
+                },
+                "x-error-codes": {
+                    "500": [
+                        "internal"
+                    ]
+                }
+            }
+        },
+        "/products/{id}": {
+            "get": {
+                "description": "This endpoint retrieves a single product by its ID, returning pricing in RON or an optionally specified currency (RON, EUR, HUF, GBP). It calculates the total price based on a requested quantity, which defaults to 1 if omitted. The response includes product metadata, discounted unit prices when applicable, and stock availability for the given quantity.",
+                "produces": [
+                    "application/json"
+                ],
+                "summary": "Get product details with optional currency and quantity.",
+                "parameters": [
+                    {
+                        "minimum": 1,
+                        "type": "integer",
+                        "description": "The positive integer ID of the product to retrieve.",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "enum": [
+                            "RON",
+                            "EUR",
+                            "HUF",
+                            "GBP"
+                        ],
+                        "type": "string",
+                        "default": "RON",
+                        "description": "The currency code for price conversion. Accepts any letter case and trims whitespace.",
+                        "name": "currency",
+                        "in": "query"
+                    },
+                    {
+                        "maximum": 10,
+                        "minimum": 1,
+                        "type": "integer",
+                        "default": 1,
+                        "description": "The quantity of the product to include in the total price calculation.",
+                        "name": "qty",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "The product is found and parameters are valid.",
+                        "schema": {
+                            "$ref": "#/definitions/httpapi.ProductResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "invalid_id: The ID parameter is not an integer or less than 1. invalid_currency: The currency parameter is provided but not one of RON, EUR, HUF, or GBP. invalid_qty: The qty parameter is not an integer or outside the range [1, 10].",
+                        "schema": {
+                            "$ref": "#/definitions/httpapi.ErrorResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "product_not_found: No product exists with the given ID.",
+                        "schema": {
+                            "$ref": "#/definitions/httpapi.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "internal: An unexpected error occurred while retrieving the product.",
+                        "schema": {
+                            "$ref": "#/definitions/httpapi.ErrorResponse"
+                        }
+                    }
+                },
+                "x-error-codes": {
+                    "400": [
+                        "invalid_id",
+                        "invalid_currency",
+                        "invalid_qty"
+                    ],
+                    "404": [
+                        "product_not_found"
+                    ],
+                    "500": [
+                        "internal"
+                    ]
+                },
+                "x-field-variants": {
+                    "specs": {
+                        "catalog.ApparelSpecs": {
+                            "additionalProperties": false,
+                            "properties": {
+                                "color": {
+                                    "type": "string"
+                                },
+                                "material": {
+                                    "type": "string"
+                                },
+                                "sizes": {
+                                    "items": {
+                                        "type": "string"
+                                    },
+                                    "type": "array"
+                                }
+                            },
+                            "required": [
+                                "sizes",
+                                "color",
+                                "material"
+                            ],
+                            "type": "object"
+                        },
+                        "catalog.BookSpecs": {
+                            "additionalProperties": false,
+                            "properties": {
+                                "author": {
+                                    "type": "string"
+                                },
+                                "format": {
+                                    "type": "string"
+                                },
+                                "isbn": {
+                                    "type": "string"
+                                },
+                                "language": {
+                                    "type": "string"
+                                },
+                                "pages": {
+                                    "type": "integer"
+                                }
+                            },
+                            "required": [
+                                "author",
+                                "pages",
+                                "isbn",
+                                "language",
+                                "format"
+                            ],
+                            "type": "object"
+                        },
+                        "catalog.LaptopSpecs": {
+                            "additionalProperties": false,
+                            "properties": {
+                                "brand": {
+                                    "type": "string"
+                                },
+                                "cpu": {
+                                    "type": "string"
+                                },
+                                "ram_gb": {
+                                    "type": "integer"
+                                },
+                                "screen_inches": {
+                                    "type": "number"
+                                },
+                                "storage_gb": {
+                                    "type": "integer"
+                                },
+                                "warranty_months": {
+                                    "type": "integer"
+                                }
+                            },
+                            "required": [
+                                "brand",
+                                "cpu",
+                                "ram_gb",
+                                "storage_gb",
+                                "screen_inches",
+                                "warranty_months"
+                            ],
+                            "type": "object"
+                        }
+                    }
+                }
+            }
+        }
+    },
+    "definitions": {
+        "httpapi.ErrorBody": {
+            "type": "object",
+            "properties": {
+                "code": {
+                    "type": "string"
+                },
+                "message": {
+                    "type": "string"
+                }
+            }
+        },
+        "httpapi.ErrorResponse": {
+            "type": "object",
+            "properties": {
+                "error": {
+                    "$ref": "#/definitions/httpapi.ErrorBody"
+                }
+            }
+        },
+        "httpapi.HealthResponse": {
+            "type": "object",
+            "properties": {
+                "status": {
+                    "type": "string"
+                }
+            }
+        },
+        "httpapi.IndexResponse": {
+            "type": "object",
+            "properties": {
+                "count": {
+                    "type": "integer"
+                },
+                "products": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/httpapi.ProductSummary"
+                    }
+                }
+            }
+        },
+        "httpapi.Money": {
+            "type": "object",
+            "properties": {
+                "amount": {
+                    "type": "number"
+                },
+                "currency": {
+                    "description": "One of: RON, EUR, HUF, GBP.",
+                    "type": "string"
+                }
+            }
+        },
+        "httpapi.ProductResponse": {
+            "type": "object",
+            "properties": {
+                "available": {
+                    "type": "boolean"
+                },
+                "category": {
+                    "description": "One of: electronics, books, fashion.",
+                    "type": "string"
+                },
+                "description": {
+                    "type": "string"
+                },
+                "discount_percent": {
+                    "description": "Left out of the JSON when empty.",
+                    "type": "integer"
+                },
+                "id": {
+                    "type": "integer"
+                },
+                "list_price": {
+                    "description": "Left out of the JSON when empty.",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/httpapi.Money"
+                        }
+                    ]
+                },
+                "low_stock": {
+                    "type": "boolean"
+                },
+                "name": {
+                    "type": "string"
+                },
+                "quantity": {
+                    "type": "integer"
+                },
+                "rating": {
+                    "type": "number"
+                },
+                "slug": {
+                    "type": "string"
+                },
+                "specs": {
+                    "description": "Shape depends on the product: catalog.ApparelSpecs, catalog.BookSpecs, catalog.LaptopSpecs."
+                },
+                "stock": {
+                    "type": "integer"
+                },
+                "total": {
+                    "$ref": "#/definitions/httpapi.Money"
+                },
+                "unit_price": {
+                    "$ref": "#/definitions/httpapi.Money"
+                }
+            }
+        },
+        "httpapi.ProductSummary": {
+            "type": "object",
+            "properties": {
+                "category": {
+                    "description": "One of: electronics, books, fashion.",
+                    "type": "string"
+                },
+                "id": {
+                    "type": "integer"
+                },
+                "in_stock": {
+                    "type": "boolean"
+                },
+                "name": {
+                    "type": "string"
+                },
+                "price": {
+                    "$ref": "#/definitions/httpapi.Money"
+                },
+                "slug": {
+                    "type": "string"
+                },
+                "url": {
+                    "type": "string"
+                }
+            }
+        }
+    }
+}

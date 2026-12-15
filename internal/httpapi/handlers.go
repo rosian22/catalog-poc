@@ -25,6 +25,15 @@ func money(bani int64, c catalog.Currency) Money {
 	return Money{Amount: catalog.Convert(bani, c), Currency: string(c)}
 }
 
+// index serves GET /.
+//
+// @Summary Returns a list of all products.
+// @Description The GET / endpoint returns an HTTP 200 response containing the full product catalog. The body includes the total count and a list of product summaries, each with pricing in RON using integer arithmetic for discounts.
+// @Produce json
+// @Success 200 {object} IndexResponse "Success."
+// @Failure 500 {object} ErrorResponse "internal: An unexpected error or panic in the service."
+// @x-error-codes {"500": ["internal"]}
+// @Router / [get]
 func (h *handlers) index(w http.ResponseWriter, _ *http.Request) {
 	products := h.store.List()
 	resp := IndexResponse{
@@ -45,6 +54,21 @@ func (h *handlers) index(w http.ResponseWriter, _ *http.Request) {
 	writeJSON(w, http.StatusOK, resp)
 }
 
+// product serves GET /products/{id}.
+//
+// @Summary Get product details with optional currency and quantity.
+// @Description This endpoint retrieves a single product by its ID, returning pricing in RON or an optionally specified currency (RON, EUR, HUF, GBP). It calculates the total price based on a requested quantity, which defaults to 1 if omitted. The response includes product metadata, discounted unit prices when applicable, and stock availability for the given quantity.
+// @Produce json
+// @Param id path int true "The positive integer ID of the product to retrieve." minimum(1)
+// @Param currency query string false "The currency code for price conversion. Accepts any letter case and trims whitespace." Enums(RON, EUR, HUF, GBP) default(RON)
+// @Param qty query int false "The quantity of the product to include in the total price calculation." minimum(1) maximum(10) default(1)
+// @Success 200 {object} ProductResponse "The product is found and parameters are valid."
+// @Failure 400 {object} ErrorResponse "invalid_id: The ID parameter is not an integer or less than 1. invalid_currency: The currency parameter is provided but not one of RON, EUR, HUF, or GBP. invalid_qty: The qty parameter is not an integer or outside the range [1, 10]."
+// @Failure 404 {object} ErrorResponse "product_not_found: No product exists with the given ID."
+// @Failure 500 {object} ErrorResponse "internal: An unexpected error occurred while retrieving the product."
+// @x-error-codes {"400": ["invalid_id", "invalid_currency", "invalid_qty"], "404": ["product_not_found"], "500": ["internal"]}
+// @x-field-variants {"specs": {"catalog.ApparelSpecs": {"additionalProperties": false, "properties": {"color": {"type": "string"}, "material": {"type": "string"}, "sizes": {"items": {"type": "string"}, "type": "array"}}, "required": ["sizes", "color", "material"], "type": "object"}, "catalog.BookSpecs": {"additionalProperties": false, "properties": {"author": {"type": "string"}, "format": {"type": "string"}, "isbn": {"type": "string"}, "language": {"type": "string"}, "pages": {"type": "integer"}}, "required": ["author", "pages", "isbn", "language", "format"], "type": "object"}, "catalog.LaptopSpecs": {"additionalProperties": false, "properties": {"brand": {"type": "string"}, "cpu": {"type": "string"}, "ram_gb": {"type": "integer"}, "screen_inches": {"type": "number"}, "storage_gb": {"type": "integer"}, "warranty_months": {"type": "integer"}}, "required": ["brand", "cpu", "ram_gb", "storage_gb", "screen_inches", "warranty_months"], "type": "object"}}}
+// @Router /products/{id} [get]
 func (h *handlers) product(w http.ResponseWriter, r *http.Request) {
 	id, err := strconv.Atoi(r.PathValue("id"))
 	if err != nil || id < 1 {
@@ -104,6 +128,15 @@ func (h *handlers) product(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, resp)
 }
 
+// healthz serves GET /healthz.
+//
+// @Summary Returns health status.
+// @Description This endpoint returns a JSON response with the service status set to 'ok'. It does not accept any parameters. The response body contains a single field named 'status'.
+// @Produce json
+// @Success 200 {object} HealthResponse "Success."
+// @Failure 500 {object} ErrorResponse "internal: An unexpected error or panic in the service."
+// @x-error-codes {"500": ["internal"]}
+// @Router /healthz [get]
 func (h *handlers) healthz(w http.ResponseWriter, _ *http.Request) {
 	writeJSON(w, http.StatusOK, HealthResponse{Status: "ok"})
 }
